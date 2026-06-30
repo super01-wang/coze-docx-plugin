@@ -1,0 +1,227 @@
+openapi: "3.0.3"
+info:
+  title: "Word 文档生成器"
+  description: "基于 docx-js 生成 .docx 文件。输入文档结构 JSON，返回 base64 文件数据。支持封面标题、目录、标题、段落、富文本、表格、列表、页眉页码。"
+  version: "1.0.0"
+  contact:
+    name: "牛奔 / CSTD"
+
+servers:
+  - url: "https://YOUR_DOMAIN_HERE"
+    description: "部署后替换为实际域名"
+
+paths:
+  /api/generate-docx:
+    post:
+      operationId: generateDocx
+      summary: 生成 Word 文档
+      description: "传入文档结构 JSON，返回 base64 编码的 .docx 文件及文件名、大小。"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocxRequest"
+            examples:
+              sectionsMode:
+                summary: "精简模式（sections）"
+                value:
+                  title: "企业 AI 转型培训方案"
+                  subtitle: "上海锐学文化传播有限公司"
+                  author: "牛奔"
+                  date: "2026-06-30"
+                  showTOC: true
+                  pageSize: "A4"
+                  sections:
+                    - heading: "项目背景"
+                      level: 1
+                      content: "随着大模型技术快速发展，企业对AI应用能力的需求日益迫切。"
+                    - heading: "课程体系"
+                      level: 1
+                      content:
+                        - "本课程分为四个模块。"
+                        - list: "bullet"
+                          items:
+                            - text: "AI 基础认知（4h）"
+                            - text: "提示词工程（8h）"
+                            - text: "Coze 工作流搭建（16h）"
+              contentBlocksMode:
+                summary: "完整模式（contentBlocks）"
+                value:
+                  title: "示例文档"
+                  showPageNumber: true
+                  contentBlocks:
+                    - type: "heading"
+                      level: 1
+                      text: "第一章 概述"
+                    - type: "paragraph"
+                      text: "这是一段普通正文。"
+                    - type: "list"
+                      listType: "bullet"
+                      items:
+                        - text: "无序列表项 A"
+                        - text: "无序列表项 B"
+                    - type: "list"
+                      listType: "number"
+                      items:
+                        - text: "有序列表项 1"
+                        - text: "有序列表项 2"
+                    - type: "table"
+                      caption: "表1：示例表格"
+                      headers: ["列A", "列B", "列C"]
+                      rows:
+                        - ["数据1", "数据2", "数据3"]
+                        - ["数据4", "数据5", "数据6"]
+                    - type: "pageBreak"
+                    - type: "heading"
+                      level: 2
+                      text: "第二章 详情"
+                    - type: "paragraph"
+                      text: "新页面开始的内容。"
+      responses:
+        "200":
+          description: "生成成功，返回 base64 数据和元信息"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateResponse"
+
+components:
+  schemas:
+    DocxRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          description: "文档主标题（封面）"
+        subtitle:
+          type: string
+          description: "副标题"
+        author:
+          type: string
+          description: "作者"
+        date:
+          type: string
+          description: "日期"
+        filename:
+          type: string
+          description: "输出文件名（不含扩展名，不填则用 title）"
+        showTOC:
+          type: boolean
+          description: "是否生成目录"
+          default: false
+        showPageNumber:
+          type: boolean
+          description: "是否显示页码"
+          default: true
+        headerText:
+          type: string
+          description: "页眉文字"
+        pageSize:
+          type: string
+          description: "A4 或 USLetter"
+          default: "A4"
+        sections:
+          type: array
+          description: "精简模式：章节列表，每项含 heading/level/content"
+          items:
+            type: object
+            properties:
+              heading:
+                type: string
+                description: "章节标题"
+              level:
+                type: integer
+                description: "1=一级 2=二级 3=三级"
+              content:
+                type: object
+                description: "字符串或字符串数组，支持 { list: 'bullet'|'number', items: [...] } 格式"
+                properties: {}
+                additionalProperties: true
+        contentBlocks:
+          type: array
+          description: "完整模式：自定义内容块序列"
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                description: "heading | paragraph | table | list | pageBreak"
+              level:
+                type: integer
+                description: "标题级别（type=heading 时）"
+              text:
+                type: string
+                description: "标题或段落文本"
+              runs:
+                type: array
+                description: "富文本片段 [{text,bold,color,size,italics,underline}]"
+                items:
+                  type: object
+                  properties:
+                    text:
+                      type: string
+                    bold:
+                      type: boolean
+                    color:
+                      type: string
+                    size:
+                      type: integer
+                    italics:
+                      type: boolean
+                    underline:
+                      type: boolean
+              align:
+                type: string
+                description: "left | center | right"
+              listType:
+                type: string
+                description: "bullet | number（type=list 时）"
+              items:
+                type: array
+                description: "列表项 [{text,bold,color}] 或字符串数组"
+                items:
+                  type: object
+                  properties:
+                    text:
+                      type: string
+                    bold:
+                      type: boolean
+                    color:
+                      type: string
+              caption:
+                type: string
+                description: "表格标题（type=table 时）"
+              headers:
+                type: array
+                description: "表头列名"
+                items:
+                  type: string
+              rows:
+                type: array
+                description: "数据行 [[col1,col2], ...]"
+                items:
+                  type: array
+                  items:
+                    type: string
+            additionalProperties: true
+
+    GenerateResponse:
+      type: object
+      required: ["success"]
+      properties:
+        success:
+          type: boolean
+          description: "是否成功"
+        file_base64:
+          type: string
+          description: "base64 编码的 .docx 文件内容"
+        filename:
+          type: string
+          description: "文件名（含 .docx 扩展名）"
+        size_bytes:
+          type: integer
+          description: "文件大小（字节）"
+        error:
+          type: string
+          description: "失败时的错误信息"
