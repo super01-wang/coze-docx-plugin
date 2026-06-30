@@ -7,8 +7,8 @@ info:
     name: "牛奔 / CSTD"
 
 servers:
-  - url: "https://YOUR_DOMAIN_HERE"
-    description: "部署后替换为实际域名"
+  - url: "https://neat-plums-try.loca.lt"
+    description: "localtunnel 临时公网地址（本机 Node.js 服务）"
 
 paths:
   /api/generate-docx:
