@@ -1,147 +1,133 @@
-openapi: "3.0.3"
+swagger: "2.0"
 info:
   title: "Word文档生成器"
   description: "基于docx-js生成.docx文件，输入文档结构JSON，返回base64文件数据。"
   version: "1.0.0"
+  contact:
+    name: "牛奔 / CSTD"
 
-servers:
-  - url: "https://neat-plums-try.loca.lt"
-    description: "当前服务地址"
+host: "neat-plums-try.loca.lt"
+schemes:
+  - "https"
+basePath: "/api"
 
 paths:
-  /api/generate-docx:
+  /generate-docx:
     post:
       operationId: generateDocx
       summary: "生成Word文档"
       description: "传入文档结构JSON，返回base64编码的.docx文件及文件名、大小。"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                title:
-                  type: string
-                  description: "文档主标题"
-                subtitle:
-                  type: string
-                  description: "副标题"
-                author:
-                  type: string
-                  description: "作者"
-                date:
-                  type: string
-                  description: "日期"
-                filename:
-                  type: string
-                  description: "输出文件名(不含扩展名)"
-                showTOC:
-                  type: boolean
-                  description: "是否生成目录"
-                  default: false
-                showPageNumber:
-                  type: boolean
-                  description: "是否显示页码"
-                  default: true
-                headerText:
-                  type: string
-                  description: "页眉文字"
-                pageSize:
-                  type: string
-                  description: "A4或USLetter"
-                  default: "A4"
-                sections:
-                  type: array
-                  description: "精简模式: 章节列表"
-                  items:
-                    type: object
-                    properties:
-                      heading:
-                        type: string
-                        description: "章节标题"
-                      level:
-                        type: integer
-                        description: "1=一级 2=二级 3=三级"
-                      content:
-                        type: string
-                        description: "章节内容，支持字符串或数组"
-                contentBlocks:
-                  type: array
-                  description: "完整模式: 自定义内容块序列"
-                  items:
-                    type: object
-                    properties:
-                      type:
-                        type: string
-                        description: "heading,paragraph,table,list,pageBreak"
-                      level:
-                        type: integer
-                        description: "标题级别(heading时)"
-                      text:
-                        type: string
-                        description: "标题或段落文本"
-                      align:
-                        type: string
-                        description: "left,center,right"
-                      listType:
-                        type: string
-                        description: "bullet或number(list时)"
+      consumes:
+        - "application/json"
+      produces:
+        - "application/json"
+      parameters:
+        - in: "body"
+          name: "requestBody"
+          description: "文档生成参数"
+          required: true
+          schema:
+            type: object
+            properties:
+              title:
+                type: string
+                description: "文档主标题（封面）"
+              subtitle:
+                type: string
+                description: "副标题"
+              author:
+                type: string
+                description: "作者"
+              date:
+                type: string
+                description: "日期"
+              showTOC:
+                type: boolean
+                description: "是否生成目录"
+              showPageNumber:
+                type: boolean
+                description: "是否显示页码"
+              headerText:
+                type: string
+                description: "页眉文字"
+              pageSize:
+                type: string
+                description: "A4或USLetter"
+              sections:
+                type: array
+                description: "精简模式：章节列表"
+                items:
+                  type: object
+                  properties:
+                    heading:
+                      type: string
+                      description: "章节标题"
+                    level:
+                      type: integer
+                      description: "1=一级 2=二级 3=三级"
+                    content:
+                      type: string
+                      description: "章节内容"
+              contentBlocks:
+                type: array
+                description: "完整模式：自定义内容块序列"
+                items:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      description: "heading,paragraph,table,list,pageBreak"
+                    level:
+                      type: integer
+                      description: "标题级别(heading时)"
+                    text:
+                      type: string
+                      description: "标题或段落文本"
+                    align:
+                      type: string
+                      description: "left,center,right"
+                    listType:
+                      type: string
+                      description: "bullet或number(list时)"
+                    items:
+                      type: array
+                      description: "列表项"
                       items:
-                        type: array
-                        description: "列表项或表格行"
-                        items:
-                          type: string
-                      caption:
                         type: string
-                        description: "表格标题"
-                      headers:
-                        type: array
-                        description: "表头列名"
-                        items:
-                          type: string
-                      rows:
-                        type: array
-                        description: "表格数据行"
-                        items:
-                          type: string
-                    additionalProperties: true
-              additionalProperties: true
-            examples:
-              simple:
-                summary: "简单示例"
-                value:
-                  title: "测试文档"
-                  contentBlocks:
-                    - type: "heading"
-                      level: 1
-                      text: "第一章"
-                    - type: "paragraph"
-                      text: "这是一段正文。"
-                    - type: "table"
-                      headers: ["列A", "列B"]
-                      rows: ["数据1", "数据2"]
+                    caption:
+                      type: string
+                      description: "表格标题"
+                    headers:
+                      type: array
+                      description: "表头列名"
+                      items:
+                        type: string
+                    rows:
+                      type: array
+                      description: "表格数据行"
+                      items:
+                        type: string
+                  additionalProperties: true
+            additionalProperties: true
       responses:
-        "200":
+        200:
           description: "生成成功"
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    description: "是否成功"
-                  file_base64:
-                    type: string
-                    description: "base64编码的.docx文件"
-                  filename:
-                    type: string
-                    description: "文件名"
-                  size_bytes:
-                    type: integer
-                    description: "文件大小(字节)"
-                  error:
-                    type: string
-                    description: "错误信息"
-                additionalProperties: true
+          schema:
+            type: object
+            properties:
+              success:
+                type: boolean
+                description: "是否成功"
+              file_base64:
+                type: string
+                description: "base64编码的.docx文件"
+              filename:
+                type: string
+                description: "文件名"
+              size_bytes:
+                type: integer
+                description: "文件大小(字节)"
+              error:
+                type: string
+                description: "错误信息"
+            additionalProperties: true
